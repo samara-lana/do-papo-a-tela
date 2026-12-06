@@ -1,0 +1,37 @@
+Reunião de levantamento: Pet Shop Banho de Cheiro
+Participantes: Engenheira de software, Carla (dona do pet shop) e Juninho (tosador)
+
+Engenheira: Carla, me conta como funciona o agendamento hoje.
+Carla: Hoje é tudo pelo WhatsApp, e é uma bagunça. O pessoal manda mensagem a qualquer hora pedindo horário de banho e tosa, eu respondo quando consigo, às vezes duas pessoas marcam no mesmo horário e eu só descubro quando chega os dois cachorros juntos.
+Engenheira: E o que você imagina que o sistema resolveria?
+Carla: Eu queria que o próprio cliente conseguisse marcar o banho ou a tosa sozinho, vendo os horários livres. Sem precisar falar comigo.
+Juninho: E tem que aparecer o porte do bicho, porque um banho de shih-tzu leva quarenta minutos e o de um golden leva quase duas horas.
+Carla: Isso. O preço também muda pelo porte. Pequeno, médio e grande.
+Engenheira: Entendi. E sobre o animal, que informações vocês precisam?
+Carla: Nome, raça, porte, idade... e alergia, principalmente. Tem cachorro que não pode usar o shampoo normal, a gente usa o hipoalergênico. Se o Juninho não souber disso, dá problema sério.
+Juninho: Já aconteceu de dar alergia porque ninguém avisou. Eu queria ver isso antes de começar o banho.
+Engenheira: Vocês também fazem busca e entrega?
+Carla: Fazemos o leva e traz, o táxi dog. Custa quinze reais no bairro. Seria bom o cliente escolher isso na hora de marcar.
+Engenheira: E depois que o animal chega, o que acontece?
+Carla: Aí que tá. O dono fica me mandando mensagem: já terminou? Já posso buscar? Eu queria que o cliente acompanhe o banho, sabe? Que ele fique tranquilo.
+Engenheira: Acompanhar como? Saber em que etapa está, receber uma foto...
+Carla: Ah, não sei, alguma coisa assim. Eles amam quando eu mando foto do bicho cheiroso no final. Mas não dá pra ficar mandando foto de todo mundo, né.
+Engenheira: E para cancelar ou remarcar?
+Carla: Pode remarcar, mas com pelo menos duas horas de antecedência. Se cancelar em cima da hora eu perco o horário.
+Engenheira: Sobre pagamento, como vocês recebem hoje?
+Carla: A maioria paga quando vem buscar, no Pix ou no cartão.
+Juninho: Mas tem gente que marca e não aparece. Se pagasse antes, isso não acontecia.
+Carla: É, mas cobrar antes eu acho que espanta o cliente. Vamos deixar pagar na hora de buscar mesmo, pelo menos no começo.
+Engenheira: Vocês têm algum plano ou pacote?
+Carla: Tenho o pacote mensal: quatro banhos por cento e sessenta reais. Hoje eu anoto num caderno quantos banhos a pessoa já usou. Queria que o sistema controlasse isso.
+Engenheira: E os lembretes? Por exemplo, avisar o cliente do horário marcado.
+Carla: Isso seria ótimo. Lembrar um dia antes, porque muita gente esquece. E, se der, lembrar quando faz tempo que o cachorro não vem, tipo uns vinte dias sem banho.
+Engenheira: Para vocês aqui dentro, o que ajudaria no dia a dia?
+Juninho: Ver a agenda do dia, quem vem, qual horário, se é banho ou tosa e se tem alguma observação.
+Carla: E eu queria ver quanto entrou no mês, mas isso é menos urgente.
+Engenheira: Os seus clientes usam bem o celular?
+Carla: Muitos são mais velhos. Tem que ser fácil e rápido, senão eles desistem e voltam pro WhatsApp. E não quero que precise baixar aplicativo, porque ninguém baixa.
+Engenheira: E venda de produtos, ração, acessórios?
+Carla: Loja online não, isso não quero agora. Primeiro quero resolver a agenda.
+Engenheira: Ótimo. Vou organizar tudo e te mostrar algumas propostas de tela para você escolher.
+Carla: Perfeito, manda pelo WhatsApp que eu olho.
