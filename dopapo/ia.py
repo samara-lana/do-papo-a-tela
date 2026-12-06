@@ -2,14 +2,23 @@
 
 Padrão Strategy: o restante da ferramenta só conhece a interface ProvedorIA.
 Trocar de fornecedor (ou usar um dublê nos testes) não exige mudar o pipeline.
+
+Dois tipos de provedor real:
+- Gemini: API do Google, com a chave (grátis) no arquivo .env;
+- AssistenteLocal: um assistente de IA já instalado e logado no computador
+  (Claude Code, Codex ou Gemini CLI), que responde com a conta da própria pessoa, sem chave.
 """
 
 import http.client
 import json
 import os
+import shutil
+import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 
 class ErroIA(Exception):
@@ -131,9 +140,171 @@ class Gemini(ProvedorIA):
         return sorted(estaveis or nomes)[-1]
 
 
+class AssistenteLocal(ProvedorIA):
+    """Assistente de IA de linha de comando já instalado e logado no computador (sem chave de API).
+
+    A ferramenta só pede uma resposta em texto: o assistente roda numa pasta temporária vazia,
+    sem ferramentas (não lê nem altera arquivos do projeto), e a resposta volta pela saída padrão.
+    """
+
+    executavel = ""          # nome do programa no PATH
+    TEMPO_LIMITE = 900       # segundos por chamada: um protótipo HTML é uma resposta longa
+
+    def __init__(self, caminho: str | None = None):
+        super().__init__()
+        self.caminho = caminho or shutil.which(self.executavel)
+        if not self.caminho:
+            raise ErroIA(f"{self.nome} não está instalado (o comando '{self.executavel}' não foi encontrado).")
+        self.modelo = os.environ.get("IA_MODELO") or "modelo padrão da sua conta"
+
+    @classmethod
+    def instalado(cls) -> bool:
+        return shutil.which(cls.executavel) is not None
+
+    def _argumentos(self, pasta: Path) -> list[str]:
+        raise NotImplementedError
+
+    def _entrada(self, sistema: str, usuario: str) -> str:
+        """Texto enviado pela entrada padrão. Por padrão, a instrução de sistema vai junto da mensagem."""
+        return f"{sistema}\n\n---\n\n{usuario}"
+
+    def _ler_resposta(self, saida: str, pasta: Path) -> str:
+        return saida.strip()
+
+    def gerar(self, sistema: str, usuario: str, formato_json: bool = False) -> str:
+        if formato_json:
+            usuario += "\n\nResponda somente com o JSON, sem nenhum texto antes ou depois."
+        with tempfile.TemporaryDirectory(prefix="dopapo-ia-") as nome_pasta:
+            pasta = Path(nome_pasta)
+            (pasta / "sistema.md").write_text(sistema, encoding="utf-8")
+            try:
+                processo = subprocess.run(
+                    [self.caminho, *self._argumentos(pasta)],
+                    input=self._entrada(sistema, usuario),
+                    capture_output=True, text=True, encoding="utf-8", errors="replace",
+                    cwd=pasta, timeout=self.TEMPO_LIMITE,
+                )
+            except subprocess.TimeoutExpired as erro:
+                raise ErroIA(f"O {self.nome} não respondeu em {self.TEMPO_LIMITE // 60} minutos.") from erro
+            except OSError as erro:
+                raise ErroIA(f"Não foi possível abrir o {self.nome}: {erro}") from erro
+            if processo.returncode != 0:
+                detalhe = (processo.stderr.strip() or processo.stdout.strip())[-600:] or "sem mensagem"
+                raise ErroIA(f"O {self.nome} terminou com erro (código {processo.returncode}): {detalhe}. "
+                             f"Confira se ele está instalado e se você já fez login nele.")
+            texto = self._ler_resposta(processo.stdout, pasta)
+        if not texto:
+            raise ErroIA(f"Resposta vazia do {self.nome}.")
+        return texto
+
+
+class ClaudeCode(AssistenteLocal):
+    """Claude Code (Anthropic), no modo não interativo (-p), com a conta logada no computador."""
+
+    nome, executavel = "Claude Code", "claude"
+
+    def _argumentos(self, pasta: Path) -> list[str]:
+        argumentos = [
+            "-p", "--output-format", "json",
+            "--system-prompt-file", str(pasta / "sistema.md"),   # substitui as instruções de programador do Claude Code
+            "--tools", "",                                       # nenhuma ferramenta: só responde
+            "--strict-mcp-config", "--disable-slash-commands",   # sem servidores MCP, skills ou comandos
+            "--setting-sources", "project",                      # não carrega configurações nem hooks do usuário
+            "--no-session-persistence",
+        ]
+        if os.environ.get("IA_MODELO"):
+            argumentos += ["--model", os.environ["IA_MODELO"]]
+        return argumentos
+
+    def _entrada(self, sistema: str, usuario: str) -> str:
+        return usuario  # a instrução de sistema vai pelo arquivo
+
+    def _ler_resposta(self, saida: str, pasta: Path) -> str:
+        try:
+            dados = json.loads(saida)
+        except json.JSONDecodeError as erro:
+            raise ErroIA(f"Resposta inesperada do Claude Code: {saida.strip()[:300]}") from erro
+        if dados.get("is_error"):
+            raise ErroIA(f"O Claude Code devolveu um erro: {str(dados.get('result') or dados.get('subtype'))[:400]}")
+        self.ultimo_uso = dados.get("usage") or {}
+        modelos = list(dados.get("modelUsage") or {})
+        if modelos:
+            self.modelo = modelos[0]
+        self.ultimo_motivo = "MAX_TOKENS" if dados.get("stop_reason") == "max_tokens" else "STOP"
+        return str(dados.get("result") or "").strip()
+
+
+class Codex(AssistenteLocal):
+    """Codex CLI (OpenAI), com 'codex exec' em sandbox somente leitura e a conta logada no computador."""
+
+    nome, executavel = "Codex", "codex"
+
+    def _argumentos(self, pasta: Path) -> list[str]:
+        argumentos = ["exec", "-", "--sandbox", "read-only", "--skip-git-repo-check",
+                      "--output-last-message", str(pasta / "resposta.txt")]
+        if os.environ.get("IA_MODELO"):
+            argumentos += ["--model", os.environ["IA_MODELO"]]
+        return argumentos
+
+    def _ler_resposta(self, saida: str, pasta: Path) -> str:
+        arquivo = pasta / "resposta.txt"
+        self.ultimo_motivo = "STOP"
+        return arquivo.read_text(encoding="utf-8").strip() if arquivo.exists() else saida.strip()
+
+
+class GeminiCLI(AssistenteLocal):
+    """Gemini CLI (Google), no modo não interativo, com o login já feito no computador."""
+
+    nome, executavel = "Gemini CLI", "gemini"
+
+    def _argumentos(self, pasta: Path) -> list[str]:
+        # -p força o modo não interativo; o texto é acrescentado depois do que chega pela entrada padrão
+        argumentos = ["--output-format", "json", "-p", "Responda seguindo as instrucoes acima."]
+        if os.environ.get("IA_MODELO"):
+            argumentos += ["--model", os.environ["IA_MODELO"]]
+        return argumentos
+
+    def _ler_resposta(self, saida: str, pasta: Path) -> str:
+        inicio, fim = saida.find("{"), saida.rfind("}")
+        try:
+            dados = json.loads(saida[inicio:fim + 1])
+        except (json.JSONDecodeError, ValueError) as erro:
+            raise ErroIA(f"Resposta inesperada do Gemini CLI: {saida.strip()[:300]}") from erro
+        if dados.get("error"):
+            raise ErroIA(f"O Gemini CLI devolveu um erro: {str(dados['error'])[:400]}")
+        self.ultimo_uso = dados.get("stats") or {}
+        self.ultimo_motivo = "STOP"
+        return str(dados.get("response") or "").strip()
+
+
+ASSISTENTES = (ClaudeCode, Codex, GeminiCLI)  # ordem de preferência na escolha automática
+PROVEDORES = {"gemini": Gemini, "claude": ClaudeCode, "codex": Codex, "gemini-cli": GeminiCLI}
+
+
+def _tem_chave_gemini() -> bool:
+    chave = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or ""
+    return bool(chave) and not chave.startswith("cole_sua")
+
+
 def criar_provedor() -> ProvedorIA:
-    """Fábrica: escolhe o provedor pela variável IA_PROVEDOR (hoje só 'gemini' está implementado)."""
-    nome = os.environ.get("IA_PROVEDOR", "gemini").lower()
-    if nome == "gemini":
+    """Fábrica: escolhe o provedor pela variável IA_PROVEDOR.
+
+    auto (padrão): usa a chave do Gemini se ela estiver no .env; senão, o primeiro assistente instalado
+    (Claude Code, Codex ou Gemini CLI). Também aceita gemini, claude, codex ou gemini-cli.
+    """
+    nome = os.environ.get("IA_PROVEDOR", "auto").strip().lower() or "auto"
+    if nome in PROVEDORES:
+        return PROVEDORES[nome]()
+    if nome != "auto":
+        raise ErroIA(f"IA_PROVEDOR='{nome}' não existe. Use auto, " + ", ".join(PROVEDORES) + ".")
+    if _tem_chave_gemini():
         return Gemini()
-    raise ErroIA(f"Provedor de IA '{nome}' ainda não implementado. Use IA_PROVEDOR=gemini.")
+    for classe in ASSISTENTES:
+        if classe.instalado():
+            return classe()
+    raise ErroIA(
+        "Nenhuma IA disponível. Use uma destas opções: (1) instale e faça login num assistente de IA "
+        "(Claude Code, Codex ou Gemini CLI), que a ferramenta usa com a sua própria conta, sem chave; ou "
+        "(2) crie uma chave grátis do Gemini em https://aistudio.google.com/apikey e coloque no arquivo .env "
+        "como GEMINI_API_KEY=... (veja .env.exemplo)."
+    )

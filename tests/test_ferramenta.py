@@ -7,15 +7,18 @@ então o pipeline inteiro é testado sem gastar chamadas reais à API.
 """
 
 import json
+import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from dopapo import paginas, pipeline  # noqa: E402
+from dopapo import ia, paginas, pipeline  # noqa: E402
 from dopapo.ia import ProvedorIA  # noqa: E402
 from dopapo.verificacao import (injetar_rastreio, limpar_html, limpar_para_cliente, verificar_especificacao,  # noqa: E402
                                 verificar_origem, verificar_prototipo)
@@ -247,6 +250,80 @@ class TesteCorrecoesDaRevisao(unittest.TestCase):
         finally:
             pipeline.SAIDA = original
             shutil.rmtree(temp, ignore_errors=True)
+
+
+class TesteProvedores(unittest.TestCase):
+    """Escolha da IA e leitura das respostas dos assistentes instalados, sem chamar nenhuma IA de verdade."""
+
+    def setUp(self):
+        variaveis = ("IA_PROVEDOR", "IA_MODELO", "GEMINI_API_KEY", "GOOGLE_API_KEY")
+        self.ambiente = mock.patch.dict(os.environ, {v: "" for v in variaveis})
+        self.ambiente.start()
+        self.addCleanup(self.ambiente.stop)
+
+    @staticmethod
+    def _instalados(*nomes):
+        return mock.patch("dopapo.ia.shutil.which", lambda exe: f"C:/fake/{exe}.exe" if exe in nomes else None)
+
+    def test_escolha_automatica(self):
+        with self._instalados("codex", "claude"):
+            self.assertIsInstance(ia.criar_provedor(), ia.ClaudeCode)   # Claude Code vem antes do Codex
+            os.environ["GEMINI_API_KEY"] = "chave-de-teste"
+            self.assertIsInstance(ia.criar_provedor(), ia.Gemini)       # a chave no .env tem prioridade
+        os.environ["GEMINI_API_KEY"] = ""
+        with self._instalados("gemini"):
+            self.assertIsInstance(ia.criar_provedor(), ia.GeminiCLI)
+        with self._instalados():
+            with self.assertRaisesRegex(ia.ErroIA, "Nenhuma IA disponível"):
+                ia.criar_provedor()
+        os.environ["IA_PROVEDOR"] = "chatbot"
+        with self.assertRaisesRegex(ia.ErroIA, "não existe"):
+            ia.criar_provedor()
+
+    def test_claude_code_sem_ferramentas_e_fora_do_projeto(self):
+        chamada = {}
+
+        def falso_run(argumentos, **opcoes):
+            pasta = Path(opcoes["cwd"])
+            chamada.update(argumentos=argumentos, entrada=opcoes["input"], pasta=pasta,
+                           sistema=(pasta / "sistema.md").read_text(encoding="utf-8"))
+            saida = {"type": "result", "is_error": False, "result": '{"ok": true}', "stop_reason": "end_turn",
+                     "usage": {"output_tokens": 5}, "modelUsage": {"claude-modelo-x": {}}}
+            return subprocess.CompletedProcess(argumentos, 0, json.dumps(saida), "")
+
+        with self._instalados("claude"), mock.patch("dopapo.ia.subprocess.run", falso_run):
+            provedor = ia.ClaudeCode()
+            texto = provedor.gerar("Você é analista.", "Conversa: maçã", formato_json=True)
+        self.assertEqual(texto, '{"ok": true}')
+        self.assertEqual(provedor.modelo, "claude-modelo-x")
+        self.assertEqual(provedor.ultimo_motivo, "STOP")
+        self.assertEqual(chamada["sistema"], "Você é analista.")
+        self.assertIn("Conversa: maçã", chamada["entrada"])
+        tools = chamada["argumentos"].index("--tools")
+        self.assertEqual(chamada["argumentos"][tools + 1], "")                 # nenhuma ferramenta
+        raiz = Path(pipeline.__file__).resolve().parent.parent
+        self.assertNotIn(raiz, [chamada["pasta"], *chamada["pasta"].parents])  # roda fora do projeto
+        self.assertFalse(chamada["pasta"].exists())                            # pasta temporária apagada
+
+    def test_erros_do_assistente_viram_erro_ia(self):
+        respostas = [
+            subprocess.CompletedProcess([], 1, "", "Not logged in"),
+            subprocess.CompletedProcess([], 0, json.dumps({"is_error": True, "result": "limite de uso"}), ""),
+            subprocess.CompletedProcess([], 0, json.dumps({"is_error": False, "result": ""}), ""),
+        ]
+        with self._instalados("claude"), mock.patch("dopapo.ia.subprocess.run", side_effect=respostas):
+            for esperado in ("login", "limite de uso", "vazia"):
+                with self.assertRaisesRegex(ia.ErroIA, esperado):
+                    ia.ClaudeCode().gerar("sistema", "mensagem")
+
+    def test_codex_le_a_ultima_mensagem_do_arquivo(self):
+        def falso_run(argumentos, **opcoes):
+            arquivo = Path(argumentos[argumentos.index("--output-last-message") + 1])
+            arquivo.write_text("<!DOCTYPE html><html></html>", encoding="utf-8")
+            return subprocess.CompletedProcess(argumentos, 0, "progresso e resposta", "")
+
+        with self._instalados("codex"), mock.patch("dopapo.ia.subprocess.run", falso_run):
+            self.assertEqual(ia.Codex().gerar("sistema", "mensagem"), "<!DOCTYPE html><html></html>")
 
 
 if __name__ == "__main__":
