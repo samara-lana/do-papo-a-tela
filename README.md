@@ -4,8 +4,8 @@
 
 Prova de conceito desenvolvida para a disciplina Fundamentos de Engenharia de Software (PUC): uma ferramenta original com inteligência artificial para apoiar a Engenharia de Requisitos.
 
-- **Link do protótipo publicado:** (preencher)
-- **Vídeo de apresentação:** (preencher)
+- **Link do protótipo publicado:** <https://wisebramblebb1c-papo-agenda-banho-de-cheiro.agenthost.page/?k=4fg5fjxhmh>
+- **Vídeo de apresentação:** <https://github.com/samara-lana/do-papo-a-tela/releases/download/apresentacao/Do-Papo-a-Tela.mp4> (7min46s; também na página da [release](https://github.com/samara-lana/do-papo-a-tela/releases/tag/apresentacao))
 - **Exemplo de saída:** pasta [`exemplo/`](exemplo/), gerada numa execução real da ferramenta (dá para abrir sem chave de API)
 
 ---
