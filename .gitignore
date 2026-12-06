@@ -1,0 +1,10 @@
+# segredos: nunca versionar
+.env
+.agenthost.json
+
+# saídas geradas a cada execução
+saida/
+__pycache__/
+*.pyc
+video/node_modules/
+video/gravacoes/
