@@ -5,7 +5,7 @@
 Prova de conceito desenvolvida para a disciplina Fundamentos de Engenharia de Software (PUC): uma ferramenta original com inteligência artificial para apoiar a Engenharia de Requisitos.
 
 - **Link do protótipo publicado:** <https://wisebramblebb1c-papo-agenda-banho-de-cheiro.agenthost.page/?k=4fg5fjxhmh>
-- **Vídeo de apresentação:** <https://github.com/samara-lana/do-papo-a-tela/releases/download/apresentacao/Do-Papo-a-Tela.mp4> (7min46s; também na página da [release](https://github.com/samara-lana/do-papo-a-tela/releases/tag/apresentacao))
+- **Vídeo de apresentação:** <https://github.com/samara-lana/do-papo-a-tela/blob/main/apresentacao/Do-Papo-a-Tela.mp4> (7min46s, na pasta [`apresentacao/`](apresentacao/); na página do arquivo, use o botão de baixar)
 - **Exemplo de saída:** pasta [`exemplo/`](exemplo/), gerada numa execução real da ferramenta (dá para abrir sem chave de API)
 
 ---
@@ -164,6 +164,7 @@ do-papo-a-tela/
 ├── exemplos/pet-shop.txt     reunião fictícia usada na demonstração
 ├── tests/test_ferramenta.py  testes automatizados com dublê de IA
 ├── exemplo/                  saída de uma execução real, para consulta sem chave
+├── apresentacao/             vídeo de apresentação do trabalho (Do-Papo-a-Tela.mp4)
 └── saida/                    criada a cada execução (não versionada)
     └── <projeto>/
         ├── especificacao.json    requisitos, verificação, opções, protótipos, publicação e histórico
