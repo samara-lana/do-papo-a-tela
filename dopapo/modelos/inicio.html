@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do Papo à Tela</title>
+<style>
+  :root { --fundo: #f5f3ee; --papel: #fff; --tinta: #1d1b26; --suave: #6b6878; --linha: #e4e0d6;
+          --roxo: #5a46d6; --roxo-claro: #efecff; --vermelho: #b4233a; --vermelho-claro: #fde7ea; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--tinta); font: 16px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 48px 28px 80px; }
+  .marca { font-weight: 800; font-size: 15px; color: var(--roxo); letter-spacing: .02em; }
+  h1 { font-size: clamp(32px, 5vw, 50px); line-height: 1.08; margin: 10px 0 14px; letter-spacing: -.03em; }
+  h1 span { color: var(--roxo); }
+  .sub { color: var(--suave); font-size: 18px; max-width: 760px; margin: 0 0 30px; }
+  .fluxo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 30px; }
+  .passo { background: var(--papel); border: 1px solid var(--linha); border-radius: 14px; padding: 14px 16px; font-size: 14px; }
+  .passo b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .passo .n { color: var(--roxo); font-weight: 800; font-size: 13px; }
+  .passo.ia { border-color: var(--roxo); background: var(--roxo-claro); }
+  .cartao { background: var(--papel); border: 1px solid var(--linha); border-radius: 18px; padding: 24px; }
+  label { font-weight: 700; display: block; margin-bottom: 8px; }
+  textarea { width: 100%; min-height: 340px; border: 1.5px solid var(--linha); border-radius: 12px; padding: 14px 16px;
+             font: 15px/1.6 "Segoe UI", system-ui, sans-serif; background: #fcfbf8; resize: vertical; }
+  textarea:focus { outline: 2px solid var(--roxo); border-color: transparent; }
+  .linha { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+  .botao { border: 0; border-radius: 12px; padding: 13px 22px; font: inherit; font-weight: 700; cursor: pointer; }
+  .botao.principal { background: var(--roxo); color: #fff; font-size: 17px; }
+  .botao.secundario { background: var(--roxo-claro); color: var(--roxo); }
+  .botao:disabled { opacity: .5; cursor: default; }
+  .contador { color: var(--suave); font-size: 14px; margin-left: auto; }
+  .log { background: #15141b; color: #d7d3ea; font: 13px/1.7 Consolas, "Cascadia Mono", monospace; border-radius: 12px;
+         padding: 14px 16px; margin-top: 16px; white-space: pre-wrap; display: none; min-height: 90px; }
+  .log.mostrar { display: block; }
+  .erro { background: var(--vermelho-claro); color: #7d1426; border-radius: 12px; padding: 12px 16px; margin-top: 12px; display: none; }
+  h2 { font-size: 19px; margin: 36px 0 12px; }
+  .projetos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .projeto { background: var(--papel); border: 1px solid var(--linha); border-radius: 14px; padding: 14px 16px; text-decoration: none; color: inherit; }
+  .projeto:hover { border-color: var(--roxo); }
+  .projeto small { color: var(--suave); display: block; }
+  @media (max-width: 800px) { .fluxo { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="marca">DO PAPO À TELA</div>
+  <h1>Da conversa com o cliente a <span>três protótipos</span> para ele escolher.</h1>
+  <p class="sub">Cole a transcrição ou as anotações da reunião. A IA extrai os requisitos funcionais com a fala de origem de cada um, aponta ambiguidades e desenha três interpretações navegáveis. Você revisa, e só então o cliente recebe o link.</p>
+
+  <div class="fluxo">
+    <div class="passo ia"><span class="n">1 · IA</span><b>Analista</b>requisitos, origem, MoSCoW e ambiguidades</div>
+    <div class="passo"><span class="n">2 · Código</span><b>Verificação</b>a fala citada existe mesmo?</div>
+    <div class="passo"><span class="n">3 · Você</span><b>Revisão</b>edita, remove, aprova</div>
+    <div class="passo ia"><span class="n">4 · IA</span><b>Designer</b>3 protótipos rastreáveis, publicados num link</div>
+  </div>
+
+  <div class="cartao">
+    <label for="conversa">Conversa com o cliente</label>
+    <textarea id="conversa" placeholder="Ex.: Engenheira: Me conta como funciona hoje... Cliente: Hoje é tudo pelo WhatsApp..."></textarea>
+    <div class="linha">
+      <button class="botao principal" id="analisar">Analisar conversa com IA</button>
+      <span id="exemplos"></span>
+      <span class="contador" id="contador"></span>
+    </div>
+    <div class="erro" id="erro"></div>
+    <div class="log" id="log"></div>
+  </div>
+
+  <div id="area-projetos" style="display:none">
+    <h2>Projetos anteriores</h2>
+    <div class="projetos" id="projetos"></div>
+  </div>
+</main>
+<script>
+const D = /*__DADOS__*/null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const contar = () => { const p = $('conversa').value.trim().split(/\s+/).filter(Boolean).length; $('contador').textContent = p ? p + ' palavras' : ''; };
+$('conversa').oninput = contar;
+
+(D.exemplos || []).forEach(ex => {
+  const b = document.createElement('button');
+  b.className = 'botao secundario'; b.textContent = 'Carregar exemplo: ' + ex.nome;
+  b.onclick = () => { $('conversa').value = ex.texto; contar(); };
+  $('exemplos').appendChild(b);
+});
+
+if ((D.projetos || []).length) {
+  $('area-projetos').style.display = '';
+  $('projetos').innerHTML = D.projetos.map(p => '<a class="projeto" href="/projeto/' + esc(p.slug) + '/engenheiro"><b>' + esc(p.nome) + '</b><small>' + esc(p.cliente) + '</small><small>' + (p.atualizado ? new Date(p.atualizado).toLocaleString('pt-BR') : '') + '</small></a>').join('');
+}
+
+$('analisar').onclick = async () => {
+  const conversa = $('conversa').value.trim();
+  $('erro').style.display = 'none';
+  if (conversa.length < 80) { $('erro').textContent = 'Cole uma conversa um pouco maior para a IA ter o que analisar.'; $('erro').style.display = 'block'; return; }
+  $('analisar').disabled = true; $('analisar').textContent = 'Analisando...';
+  $('log').classList.add('mostrar'); $('log').textContent = 'Enviando a conversa...';
+  const r = await fetch('/api/analisar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversa }) });
+  const { tarefa, erro } = await r.json();
+  if (erro) return falhar(erro);
+  const consultar = async () => {
+    const t = await (await fetch('/api/tarefa/' + tarefa)).json();
+    $('log').textContent = t.log.join('\n');
+    if (t.status === 'rodando') return setTimeout(consultar, 1000);
+    if (t.status === 'ok') { $('log').textContent += '\n\nAbrindo o painel do engenheiro...'; setTimeout(() => location.href = '/projeto/' + t.resultado.slug + '/engenheiro', 900); }
+    else falhar(t.erro);
+  };
+  consultar();
+};
+function falhar(msg) {
+  $('erro').textContent = msg; $('erro').style.display = 'block';
+  $('analisar').disabled = false; $('analisar').textContent = 'Analisar conversa com IA';
+}
+</script>
+</body>
+</html>

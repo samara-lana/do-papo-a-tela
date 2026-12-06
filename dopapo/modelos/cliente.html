@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propostas para você</title>
+<style>
+  :root {
+    --fundo: #f5f3ee; --papel: #ffffff; --tinta: #1d1b26; --suave: #6b6878; --linha: #e4e0d6;
+    --destaque: #5a46d6; --destaque-claro: #efecff; --ok: #12805c; --ok-claro: #e2f4ec;
+    --meio: #9a5b00; --meio-claro: #fff0d4; --nao: #b4233a; --nao-claro: #fde7ea;
+    --raio: 16px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--tinta);
+         font: 16px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  .container { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+  header .selo { display: inline-block; font-size: 13px; font-weight: 600; letter-spacing: .02em;
+                 color: var(--destaque); background: var(--destaque-claro); padding: 4px 12px; border-radius: 99px; }
+  h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 14px 0 8px; letter-spacing: -.02em; }
+  header p { color: var(--suave); max-width: 720px; margin: 0; font-size: 17px; }
+
+  .abas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 28px 0 22px; }
+  .aba { text-align: left; border: 2px solid var(--linha); background: var(--papel); border-radius: var(--raio);
+         padding: 16px 18px; cursor: pointer; font: inherit; color: inherit; transition: border-color .15s, transform .15s; }
+  .aba:hover { transform: translateY(-2px); }
+  .aba.ativa { border-color: var(--destaque); box-shadow: 0 6px 24px rgba(90,70,214,.14); }
+  .aba .letra { font-size: 13px; font-weight: 700; color: var(--destaque); }
+  .aba .nome { font-size: 19px; font-weight: 700; margin: 2px 0 4px; display: flex; align-items: center; gap: 8px; }
+  .aba .desc { font-size: 14px; color: var(--suave); }
+  .aba .marca { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 99px; display: none; }
+  .aba .marca.mostrar { display: inline-block; }
+
+  .palco { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: start; }
+  .celular { width: 400px; height: 820px; background: #15141b; border-radius: 48px; padding: 14px;
+             box-shadow: 0 30px 60px rgba(29,27,38,.25); position: sticky; top: 20px; }
+  .celular iframe { width: 100%; height: 100%; border: 0; border-radius: 36px; background: #fff; }
+  .painel { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 26px; }
+  .painel h2 { margin: 0 0 4px; font-size: 22px; }
+  .painel .dica { color: var(--suave); margin: 0 0 18px; font-size: 15px; }
+  .reacoes { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .reacao { border: 2px solid var(--linha); background: var(--papel); border-radius: 12px; padding: 10px 16px;
+            font: inherit; font-weight: 600; cursor: pointer; color: var(--tinta); }
+  .reacao[data-valor="Gostei"].marcada { border-color: var(--ok); background: var(--ok-claro); color: var(--ok); }
+  .reacao[data-valor="Mais ou menos"].marcada { border-color: var(--meio); background: var(--meio-claro); color: var(--meio); }
+  .reacao[data-valor="Não gostei"].marcada { border-color: var(--nao); background: var(--nao-claro); color: var(--nao); }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: 15px; }
+  textarea, input[type=text] { width: 100%; border: 1.5px solid var(--linha); border-radius: 12px; padding: 12px 14px;
+            font: inherit; background: #fcfbf8; color: var(--tinta); }
+  textarea { min-height: 110px; resize: vertical; }
+  textarea:focus, input:focus { outline: 2px solid var(--destaque); border-color: transparent; }
+  .abrir { display: inline-block; margin-top: 14px; color: var(--destaque); font-weight: 600; font-size: 14px; }
+
+  .final { margin-top: 28px; }
+  .preferencias { display: flex; gap: 10px; flex-wrap: wrap; }
+  .preferencias label { margin: 0; font-weight: 500; border: 2px solid var(--linha); border-radius: 12px;
+                        padding: 10px 14px; cursor: pointer; background: var(--papel); }
+  .preferencias input { accent-color: var(--destaque); margin-right: 6px; }
+  .preferencias label:has(input:checked) { border-color: var(--destaque); background: var(--destaque-claro); }
+  .botoes { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
+  .botao { border: 0; border-radius: 12px; padding: 14px 22px; font: inherit; font-weight: 700; cursor: pointer;
+           text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+  .botao.principal { background: var(--destaque); color: #fff; }
+  .botao.zap { background: #1f9d55; color: #fff; }
+  .botao.secundario { background: var(--destaque-claro); color: var(--destaque); }
+  .aviso { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(120px);
+           background: var(--tinta); color: #fff; padding: 14px 22px; border-radius: 12px; font-weight: 600;
+           transition: transform .25s; z-index: 10; }
+  .aviso.mostrar { transform: translateX(-50%) translateY(0); }
+  footer { margin-top: 40px; color: var(--suave); font-size: 13px; text-align: center; }
+
+  @media (max-width: 900px) {
+    .abas { grid-template-columns: 1fr; }
+    .palco { grid-template-columns: 1fr; }
+    .celular { width: 100%; height: 74vh; border-radius: 28px; padding: 8px; position: static; }
+    .celular iframe { border-radius: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <span class="selo" id="selo"></span>
+    <h1 id="titulo"></h1>
+    <p>Preparamos três jeitos diferentes de fazer o seu sistema. Navegue em cada um como se já estivesse usando, clique nos botões e depois conte o que achou. Não existe resposta certa: o que você disser vai guiar a próxima versão.</p>
+  </header>
+
+  <nav class="abas" id="abas"></nav>
+
+  <section class="palco">
+    <div class="celular"><iframe id="tela" title="Proposta"></iframe></div>
+    <div>
+      <div class="painel">
+        <h2 id="pergunta"></h2>
+        <p class="dica">Sua impressão sincera ajuda muito, até um "não gostei".</p>
+        <div class="reacoes" id="reacoes">
+          <button class="reacao" data-valor="Gostei">😊 Gostei</button>
+          <button class="reacao" data-valor="Mais ou menos">😐 Mais ou menos</button>
+          <button class="reacao" data-valor="Não gostei">🙁 Não gostei</button>
+        </div>
+        <label for="comentario">O que você mudaria, tiraria ou acrescentaria?</label>
+        <textarea id="comentario" placeholder="Ex.: gostei do agendamento, mas queria ver o preço antes de confirmar..."></textarea>
+        <a class="abrir" id="abrir" target="_blank" rel="noopener">Abrir esta proposta em tela cheia ↗</a>
+      </div>
+
+      <div class="painel final">
+        <h2>Para terminar</h2>
+        <p class="dica">Depois de ver as três, conte qual chegou mais perto do que você imaginou.</p>
+        <label>Qual você prefere?</label>
+        <div class="preferencias" id="preferencias"></div>
+        <label for="geral">Algum comentário geral?</label>
+        <textarea id="geral" placeholder="Ex.: a primeira é mais simples, mas senti falta de..."></textarea>
+        <label for="nome">Seu nome</label>
+        <input type="text" id="nome" placeholder="Como podemos te chamar?">
+        <div class="botoes" id="botoes"></div>
+      </div>
+    </div>
+  </section>
+  <footer id="rodape"></footer>
+</div>
+<div class="aviso" id="aviso"></div>
+
+<script>
+const DADOS = /*__DADOS__*/null;
+const chave = 'dopapo:' + DADOS.projeto + ':' + (DADOS.criado || '') + ':v' + DADOS.versao;
+function lerRascunho() { try { return JSON.parse(localStorage.getItem(chave) || '{}'); } catch (e) { return {}; } }
+const estado = Object.assign({ atual: DADOS.opcoes[0] && DADOS.opcoes[0].id, opinioes: {}, preferida: '', geral: '', nome: '' }, lerRascunho());
+const $ = (id) => document.getElementById(id);
+const guardar = () => { try { localStorage.setItem(chave, JSON.stringify(estado)); } catch (e) { /* sem armazenamento: segue sem rascunho */ } };
+const opcaoAtual = () => DADOS.opcoes.find(o => o.id === estado.atual) || DADOS.opcoes[0];
+
+document.title = 'Propostas: ' + DADOS.projeto;
+$('titulo').textContent = DADOS.projeto;
+$('selo').textContent = 'Propostas para você · versão ' + DADOS.versao;
+$('rodape').textContent = 'Versão ' + DADOS.versao + ' · atualizado em ' + new Date(DADOS.atualizado).toLocaleString('pt-BR');
+
+const cores = { 'Gostei': ['var(--ok-claro)', 'var(--ok)'], 'Mais ou menos': ['var(--meio-claro)', 'var(--meio)'], 'Não gostei': ['var(--nao-claro)', 'var(--nao)'] };
+
+function desenharAbas() {
+  $('abas').innerHTML = '';
+  DADOS.opcoes.forEach(o => {
+    const b = document.createElement('button');
+    b.className = 'aba' + (o.id === estado.atual ? ' ativa' : '');
+    const reacao = (estado.opinioes[o.id] || {}).reacao;
+    b.innerHTML = '<div class="letra">Opção ' + o.id + '</div><div class="nome"></div><div class="desc"></div>';
+    b.querySelector('.nome').textContent = o.nome;
+    b.querySelector('.desc').textContent = o.descricao;
+    if (reacao) {
+      const m = document.createElement('span');
+      m.className = 'marca mostrar'; m.textContent = reacao;
+      m.style.background = cores[reacao][0]; m.style.color = cores[reacao][1];
+      b.querySelector('.nome').appendChild(m);
+    }
+    b.onclick = () => { estado.atual = o.id; guardar(); mostrar(); };
+    $('abas').appendChild(b);
+  });
+}
+
+function mostrar() {
+  const o = opcaoAtual();
+  if (!o) return;
+  if ($('tela').getAttribute('src') !== o.arquivo) $('tela').setAttribute('src', o.arquivo);
+  $('abrir').href = o.arquivo;
+  $('pergunta').textContent = 'O que você achou da opção ' + o.id + ' (' + o.nome + ')?';
+  const op = estado.opinioes[o.id] || {};
+  document.querySelectorAll('.reacao').forEach(b => b.classList.toggle('marcada', b.dataset.valor === op.reacao));
+  $('comentario').value = op.comentario || '';
+  desenharAbas();
+}
+
+document.querySelectorAll('.reacao').forEach(b => b.onclick = () => {
+  const op = estado.opinioes[estado.atual] = estado.opinioes[estado.atual] || {};
+  op.reacao = op.reacao === b.dataset.valor ? '' : b.dataset.valor;
+  guardar(); mostrar();
+});
+$('comentario').oninput = (e) => {
+  (estado.opinioes[estado.atual] = estado.opinioes[estado.atual] || {}).comentario = e.target.value; guardar();
+};
+
+DADOS.opcoes.concat([{ id: 'mistura', nome: 'Uma mistura delas' }]).forEach(o => {
+  const l = document.createElement('label');
+  const i = document.createElement('input');
+  i.type = 'radio'; i.name = 'pref'; i.value = o.id; i.checked = estado.preferida === o.id;
+  i.onchange = () => { estado.preferida = o.id; guardar(); };
+  l.appendChild(i);
+  l.appendChild(document.createTextNode(o.id === 'mistura' ? o.nome : 'Opção ' + o.id + ' · ' + o.nome));
+  $('preferencias').appendChild(l);
+});
+$('geral').value = estado.geral; $('nome').value = estado.nome;
+$('geral').oninput = (e) => { estado.geral = e.target.value; guardar(); };
+$('nome').oninput = (e) => { estado.nome = e.target.value; guardar(); };
+
+function textoDoFeedback() {
+  const pref = DADOS.opcoes.find(o => o.id === estado.preferida);
+  const linhas = ['Opinião sobre as propostas: ' + DADOS.projeto + ' (versão ' + DADOS.versao + ')', ''];
+  if (estado.nome) linhas.push('Nome: ' + estado.nome);
+  linhas.push('Preferida: ' + (pref ? 'Opção ' + pref.id + ' (' + pref.nome + ')' : estado.preferida === 'mistura' ? 'uma mistura delas' : 'não escolhi'));
+  linhas.push('');
+  DADOS.opcoes.forEach(o => {
+    const op = estado.opinioes[o.id] || {};
+    linhas.push('Opção ' + o.id + ' (' + o.nome + '): ' + (op.reacao || 'sem reação'));
+    if (op.comentario) linhas.push('  ' + op.comentario.trim());
+  });
+  if (estado.geral) { linhas.push(''); linhas.push('Comentário geral: ' + estado.geral.trim()); }
+  return linhas.join('\n');
+}
+
+function avisar(texto) {
+  $('aviso').textContent = texto; $('aviso').classList.add('mostrar');
+  setTimeout(() => $('aviso').classList.remove('mostrar'), 2600);
+}
+
+function botao(texto, classe, acao) {
+  const b = document.createElement('button');
+  b.className = 'botao ' + classe; b.textContent = texto; b.onclick = acao;
+  $('botoes').appendChild(b);
+}
+if (DADOS.whatsapp) botao('Enviar pelo WhatsApp', 'zap', () => {
+  window.open('https://wa.me/' + DADOS.whatsapp + '?text=' + encodeURIComponent(textoDoFeedback()), '_blank');
+  avisar('Obrigado! Agora é só tocar em enviar no WhatsApp.');
+});
+if (DADOS.email) botao('Enviar por e-mail', DADOS.whatsapp ? 'secundario' : 'principal', () => {
+  location.href = 'mailto:' + DADOS.email + '?subject=' + encodeURIComponent('Opinião sobre as propostas: ' + DADOS.projeto) +
+                  '&body=' + encodeURIComponent(textoDoFeedback());
+  avisar('Obrigado! Seu e-mail foi preparado.');
+});
+botao('Copiar minhas respostas', (DADOS.whatsapp || DADOS.email) ? 'secundario' : 'principal', async () => {
+  try { await navigator.clipboard.writeText(textoDoFeedback()); avisar('Copiado! Cole na conversa com a gente.'); }
+  catch (e) { prompt('Copie o texto abaixo:', textoDoFeedback()); }
+});
+
+mostrar();
+</script>
+</body>
+</html>
