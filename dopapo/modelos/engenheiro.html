@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel do engenheiro</title>
+<style>
+  :root {
+    --fundo: #f5f3ee; --papel: #fff; --tinta: #1d1b26; --suave: #6b6878; --linha: #e4e0d6;
+    --roxo: #5a46d6; --roxo-claro: #efecff; --verde: #12805c; --verde-claro: #e2f4ec;
+    --ambar: #9a5b00; --ambar-claro: #fff0d4; --vermelho: #b4233a; --vermelho-claro: #fde7ea;
+    --cinza: #5f5d68; --cinza-claro: #eeede8; --raio: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--tinta);
+         font: 15px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  .topo { background: var(--tinta); color: #fff; padding: 14px 28px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .topo .marca { font-weight: 800; letter-spacing: -.01em; }
+  .topo .marca span { color: #b8adff; }
+  .topo .sep { opacity: .35; }
+  .topo .info { opacity: .8; font-size: 14px; }
+  .topo a { color: #d9d3ff; font-size: 14px; margin-left: auto; }
+  main { max-width: 1280px; margin: 0 auto; padding: 26px 28px 80px; }
+  h1 { font-size: 30px; margin: 0 0 4px; letter-spacing: -.02em; }
+  .resumo { color: var(--suave); max-width: 900px; margin: 0 0 22px; }
+  h2 { font-size: 20px; margin: 38px 0 12px; display: flex; align-items: baseline; gap: 10px; }
+  h2 small { font-size: 13px; color: var(--suave); font-weight: 500; }
+  .cartao { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 18px 20px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .kpi { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 14px 16px; }
+  .kpi .valor { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+  .kpi .rotulo { font-size: 13px; color: var(--suave); }
+  .kpi.alerta .valor { color: var(--vermelho); }
+  .kpi.bom .valor { color: var(--verde); }
+
+  .alertas { display: grid; gap: 8px; }
+  .alerta { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: 10px; font-size: 14px; }
+  .alerta.erro { background: var(--vermelho-claro); color: #7d1426; }
+  .alerta.aviso { background: var(--ambar-claro); color: #6b3f00; }
+  .alerta.ok { background: var(--verde-claro); color: #0b5c41; }
+  .alerta b { white-space: nowrap; }
+
+  table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--papel);
+          border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; }
+  th, td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--linha); }
+  th { background: #faf9f5; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+  tr:last-child td { border-bottom: 0; }
+  td.id { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.matriz { text-align: center; width: 64px; }
+  th.matriz { text-align: center; }
+  .desc-edit { width: 100%; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; font: inherit;
+               resize: vertical; min-height: 40px; background: transparent; color: inherit; }
+  .desc-edit:hover { border-color: var(--linha); }
+  .desc-edit:focus { border-color: var(--roxo); outline: none; background: #fff; }
+  select { font: inherit; border: 1px solid var(--linha); border-radius: 8px; padding: 4px 6px; background: #fff; }
+  .prio { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+  .prio.Must { background: #1d1b26; color: #fff; } .prio.Should { background: var(--roxo-claro); color: var(--roxo); }
+  .prio.Could { background: var(--cinza-claro); color: var(--cinza); }
+  .selo { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin-bottom: 4px; }
+  .selo.confirmado { background: var(--verde-claro); color: var(--verde); }
+  .selo.parecido { background: var(--ambar-claro); color: var(--ambar); }
+  .selo.nao_encontrado { background: var(--vermelho-claro); color: var(--vermelho); }
+  .selo.suposicao { background: var(--cinza-claro); color: var(--cinza); }
+  .selo.engenheiro { background: var(--roxo-claro); color: var(--roxo); }
+  .citacao { font-style: italic; color: #48455a; font-size: 14px; cursor: pointer; }
+  .citacao:hover { text-decoration: underline; }
+  .encontrado { font-size: 13px; color: var(--suave); margin-top: 2px; }
+  .marca-matriz { display: block; font-size: 11px; font-weight: 700; margin-top: 2px; }
+  .marca-matriz.sim { color: var(--verde); } .marca-matriz.falta { color: var(--ambar); } .marca-matriz.extra { color: var(--cinza); }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--roxo); cursor: pointer; }
+  .remover { border: 0; background: none; color: var(--suave); cursor: pointer; font-size: 18px; }
+  .remover:hover { color: var(--vermelho); }
+  .barra-acoes { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  .botao { border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 700; cursor: pointer;
+           text-decoration: none; display: inline-flex; gap: 6px; align-items: center; }
+  .botao.principal { background: var(--roxo); color: #fff; }
+  .botao.secundario { background: var(--roxo-claro); color: var(--roxo); }
+  .botao.verde { background: var(--verde); color: #fff; }
+  .botao:disabled { opacity: .45; cursor: default; }
+  .sujo { color: var(--ambar); font-weight: 600; font-size: 14px; display: none; }
+  .sujo.mostrar { display: inline; }
+
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+  .amb .trecho { font-style: italic; color: #48455a; border-left: 3px solid var(--ambar); padding-left: 10px; margin: 6px 0 10px; }
+  .amb .pergunta { background: var(--roxo-claro); color: #3b2da3; border-radius: 10px; padding: 8px 12px; font-weight: 600; margin: 10px 0; }
+  .amb ul { margin: 6px 0 0; padding-left: 18px; }
+  .rotulo-mini { font-size: 12px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; }
+  .chip { display: inline-block; background: var(--cinza-claro); border-radius: 99px; padding: 2px 10px; font-size: 13px; margin: 2px 4px 2px 0; }
+  .opcao { display: flex; flex-direction: column; gap: 8px; }
+  .opcao h3 { margin: 0; font-size: 18px; }
+  .opcao .letra { color: var(--roxo); font-weight: 800; }
+  .miniatura { height: 300px; border-radius: 12px; overflow: hidden; border: 1px solid var(--linha); background: #fafafa; position: relative; }
+  .miniatura iframe { width: 390px; height: 760px; border: 0; transform: scale(.5); transform-origin: 0 0; pointer-events: none; position: absolute; left: calc(50% - 97px); }
+  .cobertura { height: 8px; background: var(--cinza-claro); border-radius: 99px; overflow: hidden; }
+  .cobertura div { height: 100%; background: var(--verde); }
+  .cliente-le { background: #faf9f5; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+  .links { display: flex; gap: 12px; flex-wrap: wrap; font-size: 14px; font-weight: 600; }
+  .links a { color: var(--roxo); }
+
+  .publicar { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .publicar label { font-size: 13px; font-weight: 700; color: var(--suave); display: block; margin-bottom: 4px; }
+  .publicar input { width: 100%; font: inherit; border: 1px solid var(--linha); border-radius: 10px; padding: 9px 12px; }
+  .link-cliente { font-size: 16px; font-weight: 700; word-break: break-all; color: var(--roxo); }
+
+  .conversa { white-space: pre-wrap; font-size: 14px; line-height: 1.7; max-height: 520px; overflow: auto; }
+  .conversa mark { background: #fff3b0; border-radius: 4px; padding: 0 2px; }
+  .conversa mark.piscar { animation: piscar 1.4s ease 2; }
+  .conversa mark sup { font-size: 10px; font-weight: 800; color: var(--roxo); margin-left: 2px; }
+  @keyframes piscar { 50% { background: #ffd23f; } }
+  .checklist li { margin: 6px 0; }
+  .historico { font-size: 14px; color: var(--suave); }
+
+  .sobreposicao { position: fixed; inset: 0; background: rgba(29,27,38,.55); display: none; align-items: center; justify-content: center; z-index: 50; }
+  .sobreposicao.mostrar { display: flex; }
+  .janela { background: #fff; border-radius: 18px; padding: 24px 26px; width: min(640px, 92vw); box-shadow: 0 30px 80px rgba(0,0,0,.3); }
+  .janela h3 { margin: 0 0 12px; display: flex; gap: 10px; align-items: center; }
+  .log { background: #15141b; color: #d7d3ea; font: 13px/1.6 Consolas, "Cascadia Mono", monospace; border-radius: 12px;
+         padding: 14px 16px; max-height: 320px; overflow: auto; white-space: pre-wrap; }
+  .girando { width: 18px; height: 18px; border: 3px solid var(--roxo-claro); border-top-color: var(--roxo); border-radius: 50%; animation: girar 0.9s linear infinite; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(3, 1fr); } .publicar { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="topo">
+  <div class="marca">Do Papo <span>à Tela</span></div><div class="sep">|</div>
+  <div class="info" id="topo-info"></div>
+  <a href="/" id="link-inicio">← Nova conversa</a>
+</div>
+<main>
+  <h1 id="nome"></h1>
+  <p class="resumo" id="resumo"></p>
+  <div class="kpis" id="kpis"></div>
+
+  <h2>Verificação automática <small>feita por código, sem IA, sobre o que a IA produziu</small></h2>
+  <div class="alertas" id="alertas"></div>
+
+  <h2>Requisitos e rastreabilidade <small>origem na fala do cliente × presença em cada protótipo</small></h2>
+  <table>
+    <thead><tr><th>ID</th><th style="width:34%">Requisito</th><th>Prioridade</th><th style="width:30%">Origem na conversa</th>
+      <th class="matriz">A</th><th class="matriz">B</th><th class="matriz">C</th><th class="so-app"></th></tr></thead>
+    <tbody id="tabela"></tbody>
+  </table>
+  <div class="barra-acoes so-app">
+    <button class="botao secundario" id="adicionar">+ Adicionar requisito</button>
+    <button class="botao principal" id="salvar" disabled>Salvar revisão</button>
+    <span class="sujo" id="sujo">Alterações não salvas</span>
+  </div>
+
+  <h2>Ambiguidades <small>perguntas para fazer ao cliente antes de fechar o escopo</small></h2>
+  <div class="grade" id="ambiguidades"></div>
+
+  <h2>As três opções de protótipo <small>cada uma representa uma interpretação diferente do pedido</small></h2>
+  <div class="barra-acoes so-app" style="margin:0 0 14px">
+    <button class="botao principal" id="gerar"></button>
+  </div>
+  <div class="grade" id="opcoes"></div>
+
+  <h2>Enviar ao cliente <small>o cliente vê só os protótipos e dá a opinião; os requisitos ficam aqui</small></h2>
+  <div class="cartao" id="publicacao"></div>
+
+  <h2>Conversa original <small>trechos marcados = origem de requisitos (clique numa citação da tabela)</small></h2>
+  <div class="cartao conversa" id="conversa"></div>
+
+  <h2>Validação humana <small>a IA ajuda, mas quem responde pelo resultado é o engenheiro</small></h2>
+  <div class="cartao">
+    <ul class="checklist">
+      <li>Leia cada requisito marcado em <b>vermelho</b> (fala não encontrada) ou <b>cinza</b> (suposição): o cliente pediu isso mesmo?</li>
+      <li>Leve as perguntas das ambiguidades para a próxima conversa com o cliente.</li>
+      <li>Abra cada protótipo com rastreabilidade e confira se as telas fazem sentido para o negócio.</li>
+      <li>Antes de publicar, confira se não há dados pessoais reais na conversa ou nas telas.</li>
+      <li>Depois do retorno do cliente, ajuste os requisitos aqui e gere uma nova versão no mesmo link.</li>
+    </ul>
+  </div>
+
+  <h2>Histórico</h2>
+  <div class="cartao historico" id="historico"></div>
+</main>
+
+<div class="sobreposicao" id="sobreposicao">
+  <div class="janela">
+    <h3><span class="girando" id="girando"></span><span id="janela-titulo">Processando</span></h3>
+    <div class="log" id="log"></div>
+    <div class="barra-acoes"><button class="botao secundario" id="fechar" style="display:none">Fechar</button></div>
+  </div>
+</div>
+
+<script>
+const D = /*__DADOS__*/null;
+const APP = !!D.modo_app;
+const SLUG = D.projeto.slug;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let reqs = JSON.parse(JSON.stringify(D.requisitos || []));
+let opcoes = JSON.parse(JSON.stringify(D.opcoes || []));
+const protos = D.prototipos || {};
+const metricas = (D.verificacao || {}).metricas || {};
+let sujo = false;
+
+if (!APP) { document.querySelectorAll('.so-app').forEach(e => e.style.display = 'none'); $('link-inicio').style.display = 'none'; }
+
+document.title = 'Painel: ' + D.projeto.nome;
+$('nome').textContent = D.projeto.nome;
+$('resumo').textContent = (D.projeto.cliente ? D.projeto.cliente + '. ' : '') + (D.projeto.resumo || '');
+$('topo-info').textContent = 'painel do engenheiro · versão ' + (D.versao || 0) + ' dos protótipos · IA: ' +
+  ((D.ia || {}).provedor || '') + ' (' + ((D.ia || {}).modelo || '') + ')';
+
+function kpis() {
+  const o = metricas.origem || {};
+  const coberturas = Object.values(protos).map(p => p.cobertura_pct);
+  const media = coberturas.length ? Math.round(coberturas.reduce((a, b) => a + b, 0) / coberturas.length) + '%' : '—';
+  const atencao = (o.nao_encontrado || 0) + (o.suposicao || 0);
+  const itens = [
+    [metricas.total_requisitos || 0, 'requisitos (' + (metricas.funcionais || 0) + ' RF · ' + (metricas.nao_funcionais || 0) + ' RNF)', ''],
+    [(metricas.rastreaveis_pct || 0) + '%', 'com origem na fala do cliente', metricas.rastreaveis_pct >= 80 ? 'bom' : ''],
+    [o.nao_encontrado || 0, 'falas que a IA citou e não existem', o.nao_encontrado ? 'alerta' : 'bom'],
+    [o.suposicao || 0, 'suposições da IA para decidir', ''],
+    [metricas.ambiguidades || 0, 'ambiguidades para perguntar', ''],
+    [media, 'cobertura média dos protótipos', coberturas.length && coberturas.every(c => c === 100) ? 'bom' : ''],
+  ];
+  $('kpis').innerHTML = itens.map(([v, r, c]) => '<div class="kpi ' + c + '"><div class="valor">' + esc(v) + '</div><div class="rotulo">' + esc(r) + '</div></div>').join('');
+}
+
+function alertas() {
+  const todos = ((D.verificacao || {}).alertas || []).slice();
+  Object.keys(protos).sort().forEach(k => (protos[k].alertas || []).forEach(a => todos.push(a)));
+  if (!todos.length) { $('alertas').innerHTML = '<div class="alerta ok"><b>Tudo certo.</b> Nenhum problema encontrado pela verificação automática.</div>'; return; }
+  todos.sort((a, b) => (a.nivel === 'erro' ? 0 : 1) - (b.nivel === 'erro' ? 0 : 1));
+  $('alertas').innerHTML = todos.map(a => '<div class="alerta ' + a.nivel + '"><b>' + (a.nivel === 'erro' ? 'Atenção' : 'Aviso') + '</b><span>' + esc(a.texto) + '</span></div>').join('');
+}
+
+const nomesStatus = { confirmado: '✓ fala confirmada', parecido: '≈ paráfrase', nao_encontrado: '✗ não está na conversa', suposicao: '? suposição da IA', engenheiro: '✎ incluído pelo engenheiro' };
+
+function celulaMatriz(r, o) {
+  const planejado = (o.requisitos || []).includes(r.id);
+  const p = protos[o.id];
+  let marca = '';
+  if (p) {
+    const aparece = (p.encontrados || []).includes(r.id);
+    if (planejado && aparece) marca = '<span class="marca-matriz sim" title="Aparece no protótipo">✔ na tela</span>';
+    else if (planejado) marca = '<span class="marca-matriz falta" title="Planejado, mas não aparece no protótipo atual">⚠ falta</span>';
+    else if (aparece) marca = '<span class="marca-matriz extra" title="Aparece, mas não estava planejado">+ extra</span>';
+  }
+  if (APP) return '<td class="matriz"><input type="checkbox" data-op="' + o.id + '" data-rf="' + esc(r.id) + '"' + (planejado ? ' checked' : '') + '>' + marca + '</td>';
+  return '<td class="matriz">' + (planejado ? (marca || '●') : '<span style="color:#c9c5ba">—</span>') + '</td>';
+}
+
+function tabela() {
+  const linhas = reqs.map((r, i) => {
+    const v = r.verificacao || { status: r.autor === 'engenheiro' ? 'engenheiro' : 'suposicao' };
+    let origem = '<span class="selo ' + v.status + '">' + nomesStatus[v.status] + (v.status === 'parecido' ? ' ' + Math.round(v.similaridade * 100) + '%' : '') + '</span>';
+    if (r.origem) origem += '<div class="citacao" data-rf="' + esc(r.id) + '">“' + esc(r.origem) + '”</div>';
+    if (v.status === 'parecido' && v.trecho_encontrado) origem += '<div class="encontrado">Na conversa: “' + esc(v.trecho_encontrado) + '”</div>';
+    if (r.editado_pelo_engenheiro) origem += '<div class="encontrado">✎ texto ajustado pelo engenheiro</div>';
+    const desc = APP ? '<textarea class="desc-edit" data-i="' + i + '" rows="2">' + esc(r.descricao) + '</textarea>' : esc(r.descricao);
+    const prio = APP
+      ? '<select data-prio="' + i + '">' + ['Must', 'Should', 'Could'].map(p => '<option' + (p === r.prioridade ? ' selected' : '') + '>' + p + '</option>').join('') + '</select>'
+      : '<span class="prio ' + esc(r.prioridade) + '">' + esc(r.prioridade) + '</span>';
+    return '<tr><td class="id">' + esc(r.id) + '</td><td>' + desc + '</td><td>' + prio + '</td><td>' + origem + '</td>' +
+      opcoes.map(o => celulaMatriz(r, o)).join('') +
+      (APP ? '<td><button class="remover" title="Remover requisito" data-remover="' + i + '">×</button></td>' : '') + '</tr>';
+  });
+  $('tabela').innerHTML = linhas.join('') || '<tr><td colspan="8">Nenhum requisito.</td></tr>';
+  document.querySelectorAll('.citacao').forEach(c => c.onclick = () => irParaTrecho(c.dataset.rf));
+  if (!APP) return;
+  document.querySelectorAll('.desc-edit').forEach(t => t.oninput = () => { reqs[+t.dataset.i].descricao = t.value; marcarSujo(); });
+  document.querySelectorAll('[data-prio]').forEach(s => s.onchange = () => { reqs[+s.dataset.prio].prioridade = s.value; marcarSujo(); });
+  document.querySelectorAll('[data-remover]').forEach(b => b.onclick = () => {
+    const r = reqs[+b.dataset.remover];
+    reqs.splice(+b.dataset.remover, 1);
+    opcoes.forEach(o => o.requisitos = (o.requisitos || []).filter(x => x !== r.id));
+    marcarSujo(); tabela();
+  });
+  document.querySelectorAll('input[data-op]').forEach(c => c.onchange = () => {
+    const o = opcoes.find(x => x.id === c.dataset.op);
+    o.requisitos = (o.requisitos || []).filter(x => x !== c.dataset.rf);
+    if (c.checked) o.requisitos.push(c.dataset.rf);
+    marcarSujo();
+  });
+}
+
+function marcarSujo() { sujo = true; $('salvar').disabled = false; $('sujo').classList.add('mostrar'); }
+
+if (APP) $('adicionar').onclick = () => {
+  // considera também os IDs já removidos, para um requisito novo nunca herdar a origem de um antigo
+  const usados = reqs.concat(D.requisitos || []).filter(r => /^RF\d+$/.test(r.id)).map(r => +r.id.slice(2));
+  const id = 'RF' + String((usados.length ? Math.max(...usados) : 0) + 1).padStart(2, '0');
+  reqs.push({ id, novo: true, tipo: 'RF', descricao: 'O sistema deve ', prioridade: 'Should', origem: '', autor: 'engenheiro', verificacao: { status: 'engenheiro' } });
+  opcoes.forEach(o => o.requisitos = (o.requisitos || []).concat([id]));
+  marcarSujo(); tabela();
+  const t = document.querySelector('.desc-edit[data-i="' + (reqs.length - 1) + '"]');
+  if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+};
+
+function ambiguidades() {
+  const amb = D.ambiguidades || [];
+  if (!amb.length) { $('ambiguidades').innerHTML = '<div class="cartao">Nenhuma ambiguidade apontada.</div>'; return; }
+  $('ambiguidades').innerHTML = amb.map(a => {
+    const decisoes = opcoes.map(o => {
+      const d = (o.decisoes || []).find(x => x.ambiguidade === a.id);
+      return d ? '<div><b>Opção ' + o.id + ':</b> ' + esc(d.escolha) + '</div>' : '';
+    }).join('');
+    return '<div class="cartao amb"><div class="rotulo-mini">' + esc(a.id) + '</div>' +
+      '<div class="trecho">“' + esc(a.trecho) + '”</div><div>' + esc(a.problema) + '</div>' +
+      '<div class="pergunta">Pergunte: ' + esc(a.pergunta) + '</div>' +
+      (decisoes ? '<div class="rotulo-mini">Como cada opção interpretou</div>' + decisoes : '') + '</div>';
+  }).join('');
+}
+
+function cartoesOpcoes() {
+  $('opcoes').innerHTML = opcoes.map(o => {
+    const p = protos[o.id];
+    const arquivo = p ? 'cliente/' + p.arquivo : '';
+    const cobertura = p ? '<div class="rotulo-mini">Cobertura dos requisitos planejados: ' + p.cobertura_pct + '%</div><div class="cobertura"><div style="width:' + p.cobertura_pct + '%"></div></div>' +
+      (p.faltando.length ? '<div class="encontrado">Não aparece na tela: ' + esc(p.faltando.join(', ')) + '</div>' : '') : '<div class="encontrado">Protótipo ainda não gerado.</div>';
+    return '<div class="cartao opcao"><h3><span class="letra">' + o.id + '</span> · ' + esc(o.nome) + '</h3>' +
+      (p ? '<div class="miniatura"><iframe loading="lazy" src="' + esc(arquivo) + '" title="Miniatura da opção ' + o.id + '"></iframe></div>' : '') +
+      '<div>' + esc(o.conceito) + '</div>' +
+      '<div class="cliente-le"><span class="rotulo-mini">O cliente lê:</span><br>' + esc(o.descricao_cliente) + '</div>' +
+      '<div>' + (o.telas || []).map(t => '<span class="chip">' + esc(t) + '</span>').join('') + '</div>' +
+      '<div class="encontrado">Estilo: ' + esc(o.estilo) + '</div>' + cobertura +
+      (p ? '<div class="links"><a href="' + esc(arquivo) + '" target="_blank">Abrir protótipo ↗</a><a href="' + esc(arquivo) + '?rastrear" target="_blank">Ver com rastreabilidade ↗</a></div>' : '') +
+      '</div>';
+  }).join('');
+  if (APP) $('gerar').textContent = Object.keys(protos).length ? 'Gerar nova versão dos protótipos (v' + ((D.versao || 0) + 1) + ')' : 'Aprovar requisitos e gerar os 3 protótipos';
+}
+
+function publicacao() {
+  const pub = D.publicacao;
+  const temProtos = Object.keys(protos).length > 0;
+  let html = '';
+  if (pub) {
+    html += '<div class="rotulo-mini">Link do cliente (versão ' + esc(pub.versao) + ', publicada em ' + new Date(pub.quando).toLocaleString('pt-BR') + ')</div>' +
+      '<p><a class="link-cliente" href="' + esc(pub.url) + '" target="_blank">' + esc(pub.url) + '</a></p>';
+    if ((D.versao || 0) > (pub.versao || 0)) html += '<div class="alerta aviso"><b>Aviso</b><span>Existe uma versão mais nova (v' + D.versao + ') que o cliente ainda não viu. Publique para atualizar o mesmo link.</span></div>';
+  } else {
+    html += '<p>' + (temProtos ? 'Os protótipos estão prontos, mas ainda não foram publicados.' : 'Gere os protótipos para poder publicar.') + '</p>';
+  }
+  if (temProtos) html += '<p class="links"><a href="cliente/index.html" target="_blank">Pré-visualizar a página do cliente ↗</a></p>';
+  if (APP) {
+    html += '<div class="publicar"><div><label for="zap">WhatsApp para receber a opinião (com DDD)</label><input id="zap" placeholder="31 99999-0000" value="' + esc(D.projeto.contato_whatsapp) + '"></div>' +
+      '<div><label for="email">E-mail para receber a opinião</label><input id="email" placeholder="voce@exemplo.com" value="' + esc(D.projeto.contato_email) + '"></div></div>' +
+      '<div class="barra-acoes"><button class="botao verde" id="publicar"' + (temProtos ? '' : ' disabled') + '>' + (pub ? 'Atualizar o link do cliente' : 'Publicar para o cliente') + '</button>' +
+      (pub ? '<button class="botao secundario" id="copiar">Copiar link</button>' : '') + '</div>';
+  }
+  $('publicacao').innerHTML = html;
+  if (!APP) return;
+  $('zap').oninput = $('email').oninput = () => { contatoMudou = true; };
+  if ($('copiar')) $('copiar').onclick = () => navigator.clipboard.writeText(pub.url).then(() => { $('copiar').textContent = 'Copiado!'; });
+  $('publicar').onclick = async () => {
+    $('publicar').disabled = true;
+    if ((sujo || contatoMudou) && !(await salvar(false))) { $('publicar').disabled = false; return; }
+    rodarTarefa('/api/projeto/' + SLUG + '/publicar', 'Publicando no agenthost.page');
+  };
+}
+let contatoMudou = false;
+
+function conversa() {
+  const texto = D.conversa || '';
+  const marcas = [];
+  reqs.forEach(r => {
+    const v = r.verificacao || {};
+    if (!['confirmado', 'parecido'].includes(v.status) || !v.trecho_encontrado) return;
+    const i = texto.indexOf(v.trecho_encontrado);
+    if (i >= 0) marcas.push({ i, f: i + v.trecho_encontrado.length, id: r.id });
+  });
+  marcas.sort((a, b) => a.i - b.i);
+  let html = '', pos = 0;
+  marcas.forEach(m => {
+    if (m.i < pos) return;
+    html += esc(texto.slice(pos, m.i)) + '<mark id="trecho-' + esc(m.id) + '">' + esc(texto.slice(m.i, m.f)) + '<sup>' + esc(m.id) + '</sup></mark>';
+    pos = m.f;
+  });
+  $('conversa').innerHTML = html + esc(texto.slice(pos));
+}
+
+function irParaTrecho(id) {
+  const m = $('trecho-' + id);
+  if (!m) return;
+  m.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  m.classList.remove('piscar'); void m.offsetWidth; m.classList.add('piscar');
+}
+
+function historico() {
+  $('historico').innerHTML = (D.historico || []).slice().reverse().map(h =>
+    '<div>' + new Date(h.quando).toLocaleString('pt-BR') + ': ' + esc(h.evento) + '</div>').join('');
+}
+
+async function salvar(recarregar = true) {
+  const corpo = { requisitos: reqs.map(r => ({ id: r.id, descricao: r.descricao, prioridade: r.prioridade, novo: !!r.novo })),
+                  opcoes: opcoes.map(o => ({ id: o.id, requisitos: o.requisitos })) };
+  if ($('zap')) { corpo.contato_whatsapp = $('zap').value; corpo.contato_email = $('email').value; }
+  try {
+    const r = await fetch('/api/projeto/' + SLUG + '/revisao', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+    if (!r.ok) throw new Error(await r.text());
+  } catch (e) {
+    $('sujo').textContent = 'Não foi possível salvar: ' + e.message; $('sujo').classList.add('mostrar');
+    return false;
+  }
+  sujo = false; contatoMudou = false;
+  if (recarregar) location.reload();
+  return true;
+}
+
+function rodarTarefa(url, titulo) {
+  $('janela-titulo').textContent = titulo;
+  $('log').textContent = ''; $('girando').style.display = ''; $('fechar').style.display = 'none';
+  $('sobreposicao').classList.add('mostrar');
+  fetch(url, { method: 'POST' }).then(r => r.json()).then(({ tarefa, erro }) => {
+    if (erro) return terminar(erro);
+    const consultar = () => fetch('/api/tarefa/' + tarefa).then(r => r.json()).then(t => {
+      if (!t.log) return terminar(t.erro || 'tarefa não encontrada (o servidor foi reiniciado?)');
+      $('log').textContent = t.log.join('\n'); $('log').scrollTop = 1e9;
+      if (t.status === 'rodando') return setTimeout(consultar, 1200);
+      if (t.status === 'ok') { $('janela-titulo').textContent = 'Concluído'; setTimeout(() => location.reload(), 1200); }
+      else terminar(t.erro);
+    }).catch(e => terminar('sem resposta do servidor: ' + e.message));
+    consultar();
+  }).catch(e => terminar('sem resposta do servidor: ' + e.message));
+  function terminar(erro) {
+    $('girando').style.display = 'none'; $('janela-titulo').textContent = 'Algo deu errado';
+    $('log').textContent += '\n\nERRO: ' + erro; $('fechar').style.display = '';
+    document.querySelectorAll('#gerar, #publicar').forEach(b => b.disabled = false);
+  }
+}
+
+if (APP) {
+  $('salvar').onclick = () => salvar(true);
+  $('gerar').onclick = async () => {
+    $('gerar').disabled = true;
+    if (sujo && !(await salvar(false))) { $('gerar').disabled = false; return; }
+    rodarTarefa('/api/projeto/' + SLUG + '/prototipar', 'A IA está desenhando os 3 protótipos');
+  };
+  $('fechar').onclick = () => $('sobreposicao').classList.remove('mostrar');
+  window.addEventListener('beforeunload', (e) => { if (sujo) { e.preventDefault(); e.returnValue = ''; } });
+}
+
+kpis(); alertas(); tabela(); ambiguidades(); cartoesOpcoes(); publicacao(); conversa(); historico();
+</script>
+</body>
+</html>
